@@ -1,0 +1,25 @@
+# Thermal/memory watchdog for the Qwen4 vLLM container. Rendered by scripts/install-services.sh.
+# Stops the container at @LIMIT_C@ C GPU or below @MEM_FLOOR_MIB@ MiB MemAvailable, then exits 0 and
+# stays down. After you start the model again, start this unit again too.
+[Unit]
+Description=Thermal/memory watchdog for Qwen4-35B-A3B-FP8 (@CONTAINER_NAME@)
+Documentation=https://github.com/smfworks/qwen4-dgx-spark
+After=docker.service qwen4-spark.service
+Wants=qwen4-spark.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+SupplementaryGroups=docker
+Environment=HOME=@HOME@
+Environment=QWEN4_SPARK_CONFIG=@CONFIG@
+ExecStart=@INSTALL_DIR@/scripts/watchdog.sh
+Restart=on-failure
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

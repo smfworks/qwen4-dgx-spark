@@ -1,0 +1,48 @@
+# Hermes Agent: use the Qwen4 server on a DGX Spark.
+#
+# Merge these keys into ~/.hermes/config.yaml, or into a profile's own config
+# (~/.hermes/profiles/<name>/config.yaml). Back the file up first. A key that already
+# exists (providers:, model:, agent:, delegation:) must be merged, not duplicated.
+# Replace <spark-host> with the Spark's private hostname or IP.
+#
+# What was verified, with Hermes Agent v0.23.6:
+#   - the providers: block below is the one our own Hermes profiles use for this server;
+#   - the server's behaviour that the other keys depend on (model id, 131,072 context,
+#     reasoning_effort values) is checked by scripts/smoke-test.py.
+# Not verified on our box: a Hermes profile running this server as its *primary* model
+# (ours still use it as a secondary provider), and the fallback switching over.
+
+# 1. The provider (all you need to call it as a secondary or delegated model).
+providers:
+  spark-qwen4:
+    name: spark-qwen4
+    api: http://<spark-host>:8888/v1
+    api_key: none                       # vLLM runs without --api-key; any value works
+    default_model: Qwen/Qwen4-35B-A3B-FP8
+    context_length: 131072              # = MAX_MODEL_LEN
+    discover_models: false
+    models:
+      - Qwen/Qwen4-35B-A3B-FP8          # = SERVED_MODEL_NAME, exactly
+
+# 2. Optional: make it the profile's primary model.
+model:
+  default: Qwen/Qwen4-35B-A3B-FP8
+  provider: spark-qwen4
+  context_length: 131072
+
+# 3. Required whenever Hermes sends requests to it: Hermes' default reasoning effort is
+#    "medium", which this server rejects with HTTP 400. It accepts xhigh, high, low, off/none.
+agent:
+  reasoning_overrides:
+    Qwen/Qwen4-35B-A3B-FP8: high
+
+# 4. The server runs 3 sequences at once (MAX_NUM_SEQS). Leave room for the parent turn.
+delegation:
+  max_concurrent_children: 1
+
+# 5. Optional but recommended: if the Spark is down (for example the watchdog stopped it),
+#    fall back to a hosted model. Use any provider you have configured; xai-oauth/grok-4.7
+#    is just the example we use.
+fallback_providers:
+  - provider: xai-oauth
+    model: grok-4.7
