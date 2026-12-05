@@ -1,0 +1,11 @@
+# local state that the scripts may create when run from a checkout
+logs/
+*.pause
+__pycache__/
+*.pyc
+# never commit model weights or secrets
+*.safetensors
+*.gguf
+.env
+*.env
+!config/*.env.example
