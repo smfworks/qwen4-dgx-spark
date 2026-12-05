@@ -1,0 +1,28 @@
+# Qwen4-35B-A3B-FP8 (vLLM) on a DGX Spark. Rendered by scripts/install-services.sh.
+# Starts the existing container at boot (creating it if it is missing). It refuses to start
+# while a container listed in CONFLICT_CONTAINERS is running or something else holds the port,
+# so it can never collide with the previous server on the same port.
+[Unit]
+Description=Qwen4-35B-A3B-FP8 (vLLM) on DGX Spark (:@PORT@)
+Documentation=https://github.com/smfworks/qwen4-dgx-spark
+After=docker.service network-online.target nvidia-persistenced.service
+Requires=docker.service
+Wants=network-online.target nvidia-persistenced.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=@USER@
+Group=@GROUP@
+SupplementaryGroups=docker
+Environment=HOME=@HOME@
+Environment=QWEN4_SPARK_CONFIG=@CONFIG@
+ExecStart=@INSTALL_DIR@/scripts/run-server.sh --boot
+ExecStop=/usr/bin/docker stop @CONTAINER_NAME@
+TimeoutStartSec=300
+TimeoutStopSec=120
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
